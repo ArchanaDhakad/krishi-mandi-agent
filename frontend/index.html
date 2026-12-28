@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>कृषिमित्र AI | मंडी भाव एवं परिवहन सहायक</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="top-ticker">
+        <span>🟢 लाइव मंडी अपडेट</span> • 
+        <span>🍅 टमाटर (इंदौर): ₹23/किग्रा</span> • 
+        <span>🧅 प्याज (उज्जैन): ₹22/किग्रा</span> • 
+        <span>🌱 सोयाबीन (देवास): ₹47/किग्रा</span>
+    </div>
+
+    <div class="container">
+        <header class="hero-header">
+            <div class="header-top-row">
+                <div class="trust-badges">
+                    <span class="badge">🛡️ 100% निःशुल्क किसान सेवा</span>
+                    <span class="badge">✅ प्रमाणित मंडी दरें</span>
+                </div>
+                <div class="header-controls">
+                    <select id="langMode" class="lang-dropdown" onchange="changeUILanguage()">
+                        <option value="hi">🇮🇳 हिंदी (Hindi)</option>
+                        <option value="en">🇬🇧 English</option>
+                        <option value="ta">🇮🇳 தமிழ் (Tamil)</option>
+                        <option value="gu">🇮🇳 ગુજરાતી (Gujarati)</option>
+                        <option value="mr">🇮🇳 मराठी (Marathi)</option>
+                        <option value="pa">🇮🇳 ਪੰਜਾਬੀ (Punjabi)</option>
+                        <option value="bn">🇮🇳 বাংলা (Bengali)</option>
+                        <option value="te">🇮🇳 తెలుగు (Telugu)</option>
+                    </select>
+                    <button type="button" id="toggleSettingsBtn" class="settings-btn">⚙️ आवाज़ और फ़ॉन्ट</button>
+                </div>
+            </div>
+            <h1 id="uiTitle">🌾 कृषिमित्र AI</h1>
+            <p id="uiSubtitle">बोलकर या लिखकर अपनी फसल और मात्रा बताएं — सबसे अधिक शुद्ध मुनाफे वाली मंडी और वाहन सुविधा पाएं</p>
+        </header>
+
+        <!-- आवाज़ और फ़ॉन्ट सेटिंग्स -->
+        <div id="settingsPanel" class="card settings-card" style="display:none;">
+            <h3>⚙️ आवाज़ की गति और अक्षर का आकार चुनें</h3>
+            <div class="settings-grid">
+                <div>
+                    <label>⏩ बोलने की गति (Voice Speed):</label>
+                    <select id="voiceSpeed">
+                        <option value="normal">सामान्य गति (Normal)</option>
+                        <option value="slow">धीमी और स्पष्ट (बुजुर्ग किसानों के लिए)</option>
+                    </select>
+                </div>
+                <div>
+                    <label>🔠 अक्षर का आकार (Text Size):</label>
+                    <select id="fontSizePref" onchange="applyFontSize()">
+                        <option value="normal">सामान्य आकार (Normal)</option>
+                        <option value="large">बड़ा आकार (Large Text)</option>
+                    </select>
+                </div>
+            </div>
+            <button type="button" id="saveSettingsBtn" class="save-pref-btn">✅ सेटिंग्स सहेजें</button>
+        </div>
+
+        <!-- किसान इनपुट कार्ड -->
+        <div class="card">
+            <div class="field">
+                <label id="lblFarmerName">👨‍🌾 किसान का नाम</label>
+                <input type="text" id="farmerName" placeholder="जैसे: रमेश पाटीदार" value="रमेश जी">
+            </div>
+
+            <div class="quick-chips">
+                <small id="lblQuick">त्वरित उदाहरण:</small>
+                <button type="button" class="chip" onclick="fillSample('मेरे पास 5 क्विंटल टमाटर हैं, उज्जैन से हूँ')">🍅 5 क्विंटल टमाटर</button>
+                <button type="button" class="chip" onclick="fillSample('मेरे पास 100000 किलो प्याज है, इंदौर मंडी का भाव बताएं')">🧅 1,00,000 किग्रा प्याज (थोक)</button>
+                <button type="button" class="chip" onclick="fillSample('15 क्विंटल सोयाबीन बेचना है देवास से')">🌱 15 क्विंटल सोयाबीन</button>
+            </div>
+
+            <div class="wa-composer">
+                <div class="wa-top-tools">
+                    <label for="cropImage" class="tool-btn camera-btn" id="btnPhoto">📷 फसल की फोटो</label>
+                    <input type="file" id="cropImage" accept="image/*">
+
+                    <button type="button" id="dictateBtn" class="tool-btn dictate-btn">🗣️ बोलकर लिखें</button>
+                    <button type="button" id="recordBtn" class="tool-btn voice-btn">🎙️ आवाज़ संदेश भेजें</button>
+                </div>
+
+                <textarea id="textQuery" rows="2" placeholder="यहाँ लिखें... (जैसे: मेरे पास 100000 किलो प्याज है, उज्जैन से हूँ — किस मंडी में सबसे ज्यादा मुनाफा होगा?)"></textarea>
+
+                <div id="mediaPreviewArea" class="media-previews" style="display:none;">
+                    <div id="audioPreviewBox" style="display:none;">
+                        <span class="tag">🎙️ आवाज़ संदेश संलग्न है</span>
+                        <audio id="recordedAudioPreview" controls></audio>
+                    </div>
+                    <div id="imgPreviewBox" style="display:none;">
+                        <span class="tag">📸 फसल की फोटो संलग्न है</span>
+                        <img id="imagePreview" alt="Crop Preview">
+                    </div>
+                </div>
+
+                <button id="submitBtn" class="send-btn">🚀 मंडी भाव और शुद्ध मुनाफा देखें</button>
+            </div>
+            <p id="statusHint" class="status-hint">💡 आप ऊपर दाईं ओर से हिंदी, English, तमिल, गुजराती, मराठी सहित 8 भाषाओं में से कोई भी भाषा चुन सकते हैं।</p>
+        </div>
+
+        <!-- लोडर -->
+        <div id="loader" class="loader" style="display:none;">
+            <div class="spinner"></div>
+            <p><strong>कृषिमित्र AI एजेंट्स गणना कर रहे हैं...</strong><br>
+            <small>1. फसल एवं मात्रा विश्लेषण → 2. मंडी भाव → 3. तापमान व खराब होने का जोखिम → 4. वाहन गणना</small></p>
+        </div>
+
+        <!-- परिणाम डैशबोर्ड -->
+        <div id="resultSection" class="card result-card" style="display:none;">
+            <div class="result-header">
+                <h2 id="resHeading">📢 AI मंडी सलाह (ऑडियो सुनें)</h2>
+                <span class="verified-tag">✔ प्रमाणित विश्लेषण</span>
+            </div>
+            <audio id="aiReplyAudio" controls autoplay style="width:100%; margin-bottom:12px;"></audio>
+            <p id="hindiReplyText" class="reply-text"></p>
+
+            <!-- डेटा स्रोत पारदर्शिता बॉक्स -->
+            <div id="sourceTransparencyBox" class="source-box"></div>
+
+            <button type="button" id="whatsappShareBtn" class="wa-share-btn">
+                📲 व्हाट्सएप (WhatsApp) पर रिपोर्ट साझा करें
+            </button>
+
+            <h3>🔍 आपकी फसल का विवरण</h3>
+            <div id="extractedBox" class="info-grid"></div>
+
+            <h3>🚛 परिवहन एवं वाहन व्यवस्था</h3>
+            <div id="poolBox" class="pool-banner"></div>
+
+            <h3>📊 विभिन्न मंडियों का शुद्ध मुनाफा (Net Profit) तुलना</h3>
+            <div id="mandiTable"></div>
+        </div>
+
+        <!-- पिछला इतिहास -->
+        <div class="card history-card">
+            <h3>📜 पिछली मंडी जानकारी (हालिया खोज)</h3>
+            <div id="historyList" class="history-list">
+                <small>रिकॉर्ड लोड हो रहा है...</small>
+            </div>
+        </div>
+
+        <footer class="trust-footer">
+            🔒 आपका डेटा पूर्णतः सुरक्षित है • Agmarknet एवं मौसम विज्ञान डेटा पर आधारित
+        </footer>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

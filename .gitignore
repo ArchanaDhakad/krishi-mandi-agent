@@ -1,0 +1,7 @@
+venv/
+.env
+__pycache__/
+*.db
+uploads/*.mp3
+uploads/*.webm
+uploads/*.jpg
